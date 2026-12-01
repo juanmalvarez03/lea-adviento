@@ -393,7 +393,7 @@ function openDoor(n,btn){
   show(n);
 }
 function show(n){
-  current=n;const d=get(n),m=med(d),pv=mode!=='lea';
+  stopSpotify();current=n;const d=get(n),m=med(d),pv=mode!=='lea';
   const texto=d.texto?`<p class="memo">${esc(d.texto)}</p>`:(pv?'<p class="todo">Falta escribir el texto de este día.</p>':'');
   const song=/^https:\/\//.test(d.cancion||'')?`<a class="song" href="${esc(d.cancion)}" target="_blank" rel="noopener">♪ Nuestra canción de este día</a>`:'';
   let html;
@@ -416,7 +416,7 @@ function show(n){
   }
   if(d.aviso)html=`<span class="ribbon">${esc(d.aviso)}</span>`+html;
   const sp=/^[A-Za-z0-9]{22}$/.test(d.spotify||'')?d.spotify:'';
-  if(sp)html=`<div class="spot"><p>Dale al play y pasa las fotos con música, mi amor ♪</p><iframe title="Canción de este día" src="https://open.spotify.com/embed/track/${sp}?utm_source=generator" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe></div>`+html;
+  if(sp)html=`<div class="spot"><p>Pasa las fotos con música, mi amor ♪</p><div id="spEmbed" data-id="${sp}"></div></div>`+html;
   if(d.vale!==undefined&&d.tipo!=='vale')html+=`<div class="ticket" style="margin-top:26px"><span class="k">Tu regalo de cumpleaños</span><div class="v">Gutschein</div>${d.vale?`<p class="memo">Vale por ${esc(d.vale)}</p>`:(pv?'<p class="todo">Falta decir qué es el vale.</p>':'')}<small>${esc(d.valeNota||'Canjeable cuando tú quieras')} · firmado: Juanma</small></div>`;
   const list=DAYS.filter(isOpen),k=list.indexOf(n);
   $('card').innerHTML=html+`<div class="nav"><button data-a="prev" aria-label="Recuerdo anterior" ${k>0?'':'disabled'}>‹</button><button class="x" data-a="close">Cerrar</button><button data-a="next" aria-label="Recuerdo siguiente" ${k>-1&&k<list.length-1?'':'disabled'}>›</button></div>`;
@@ -424,6 +424,7 @@ function show(n){
   if(d.tipo==='entrada'&&mode==='lea'&&ls.get(tornKey(n),false))tearTicket(true);
   $('card').querySelectorAll('img.media').forEach(im=>{const ok=()=>im.classList.add('ok');if(im.complete&&im.naturalWidth)ok();else{im.addEventListener('load',ok);im.addEventListener('error',ok)}});
   if(d.tipo==='reto'&&window.Reto24)Reto24.mount($('reto'),{pv:mode!=='lea',key:mode==='lea'?'lea-reto24':'lea-reto24-pv'});
+  mountSpotify();
   const v=$('veil');v.classList.add('on');v.scrollTop=0;document.body.style.overflow='hidden';
   $('card').style.animation='none';void $('card').offsetWidth;$('card').style.animation='';
   $('card').querySelector('.x').focus({preventScroll:true});
@@ -450,7 +451,20 @@ $('card').addEventListener('pointermove',e=>{if(!cut)return;e.preventDefault();c
 const endCut=()=>{if(!cut)return;const pf=cut.en.querySelector('.perf');if(pf)pf.classList.remove('active');cut=null};
 $('card').addEventListener('pointerup',endCut);$('card').addEventListener('pointercancel',endCut);
 $('card').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.perf')){e.preventDefault();tearTicket(false)}});
-function closeVeil(){document.querySelectorAll('#card .spot iframe').forEach(f=>f.src='about:blank');document.querySelectorAll('#card video').forEach(v=>v.pause());$('veil').classList.remove('on');document.body.style.overflow=''}
+
+/* música: reproductor de Spotify que intenta arrancar solo al abrir la puerta */
+let spApi=null,spCtl=null,spWant=null;
+window.onSpotifyIframeApiReady=api=>{spApi=api;if(spWant)mountSpotify()};
+function loadSpApi(){if(document.getElementById('sp-api'))return;const sc=document.createElement('script');sc.id='sp-api';sc.src='https://open.spotify.com/embed/iframe-api/v1';sc.async=true;document.body.appendChild(sc)}
+function stopSpotify(){spWant=null;if(spCtl){try{spCtl.pause();spCtl.destroy()}catch(e){}spCtl=null}}
+function mountSpotify(){
+  const el=document.getElementById('spEmbed');if(!el){return}
+  spWant=el.dataset.id;
+  if(!spApi){loadSpApi();return}
+  if(spCtl){try{spCtl.destroy()}catch(e){}spCtl=null}
+  spApi.createController(el,{uri:'spotify:track:'+spWant,width:'100%',height:80},c=>{spCtl=c;c.addListener('ready',()=>{try{c.seek(0);c.play()}catch(e){}})});
+}
+function closeVeil(){stopSpotify();document.querySelectorAll('#card .spot iframe').forEach(f=>f.src='about:blank');document.querySelectorAll('#card video').forEach(v=>v.pause());$('veil').classList.remove('on');document.body.style.overflow=''}
 function step(dir){const t=+$('card').dataset[dir];if(t){if(markSeen(t))render();show(t)}}
 
 $('grid').addEventListener('click',e=>{const b=e.target.closest('.door');if(b)openDoor(+b.dataset.n,b)});
