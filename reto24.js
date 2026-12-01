@@ -169,7 +169,7 @@ window.Reto24={mount(root,opt){
     el.innerHTML=box(`Reto 3 de ${TOTAL}`,'Encuentra nuestras parejas','Gira las cartas de dos en dos hasta encontrar todas las fotos repetidas.');
     const b=el.querySelector('.body'),msg=el.querySelector('.rt-msg');
     const ids=MEMPICS.filter(id=>MEDIA[id]);const deck=shuffle(ids.concat(ids));let open=[],lock=false,found=0,tries=0;
-    b.innerHTML=`<div class="rt-mem">${deck.map((id,i)=>`<button class="rt-card" data-i="${i}" data-id="${esc(id)}" aria-label="Carta ${i+1}"><span class="f">${svgHeart}</span><span class="b" style="background-image:url('${esc(MEDIA[id].foto)}')"></span></button>`).join('')}</div>`;
+    b.innerHTML=`<div class="rt-mem">${deck.map((id,i)=>`<button class="rt-card" data-i="${i}" data-id="${esc(id)}" aria-label="Carta ${i+1}"><span class="f">${svgHeart}</span><span class="b" style="background-image:url('${esc(MEDIA[id].th||MEDIA[id].foto)}')"></span></button>`).join('')}</div>`;
     b.onclick=e=>{const c=e.target.closest('.rt-card');if(!c||lock||c.classList.contains('up'))return;c.classList.add('up');open.push(c);
       if(open.length===2){tries++;lock=true;const [x,y]=open;
         if(x.dataset.id===y.dataset.id){x.classList.add('done');y.classList.add('done');open=[];lock=false;found++;

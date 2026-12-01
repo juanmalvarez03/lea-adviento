@@ -349,7 +349,7 @@ function render(){
   $('grid').innerHTML=ORDEN.map((n,i)=>{
     const d=get(n),m=med(d),ok=isOpen(n),op=opened(n);
     const cls=['door',n===24?'big':'',n===30?'gold':'',d.aviso?'anniv':'',ok?'':'locked',isToday(n)&&!op?'today':'',op?'open':''].join(' ');
-    const inner=m?`<img src="${esc(m.foto)}" alt="" loading="lazy">${m.video?'<span class="pl"></span>':''}`:use(d.tipo==='vale'||d.tipo==='entrada'?'iT':d.tipo==='carta'?'iL':'i1');
+    const inner=m?`<img src="${esc(m.th||m.foto)}" alt="" loading="lazy">${m.video?'<span class="pl"></span>':''}`:use(d.tipo==='vale'||d.tipo==='entrada'?'iT':d.tipo==='carta'?'iL':'i1');
     return `<button class="${cls}" data-n="${n}" aria-label="Puerta ${n}${ok?'':', se abre el '+n+' de diciembre'}">
       <span class="win">${ok?inner:''}<span class="bd">${n}</span></span>
       <span class="leaf p${i%3}" style="--c:${COL[i%6]}">${use('i'+(n===30||d.aviso?1:i%4),'ic')}<span class="n">${n}</span>${ok?'':`<span class="lk">${n===30?'tu cumple':n+' dic'}</span>`}</span>
@@ -357,7 +357,7 @@ function render(){
   const al=DAYS.filter(opened);
   $('prog').textContent=al.length?`Has abierto ${al.length} de ${DAYS.length} puertas.`:'';
   $('album').innerHTML=al.length?`<div class="pols">${al.map((n,i)=>{const d=get(n),m=med(d);
-      return `<button class="pol" data-n="${n}" style="--r:${[-2.500,1.800,-1.200,2.400,-1.800][i%5]}deg"><div class="ph">${m?`<img src="${esc(m.foto)}" alt="" loading="lazy">`:use(d.tipo==='vale'||d.tipo==='entrada'?'iT':d.tipo==='carta'?'iL':'i1')}</div><span>${n}. ${esc(d.titulo||(d.tipo==='vale'?'Vale':'Dezember'))}</span></button>`}).join('')}</div>`
+      return `<button class="pol" data-n="${n}" style="--r:${[-2.500,1.800,-1.200,2.400,-1.800][i%5]}deg"><div class="ph">${m?`<img src="${esc((m.th||m.foto))}" alt="" loading="lazy">`:use(d.tipo==='vale'||d.tipo==='entrada'?'iT':d.tipo==='carta'?'iL':'i1')}</div><span>${n}. ${esc(d.titulo||(d.tipo==='vale'?'Vale':'Dezember'))}</span></button>`}).join('')}</div>`
     :`<div class="empty">Todavía no has abierto ninguna puerta. El álbum empieza a llenarse el 1 de diciembre.</div>`;
   tick();
 }
@@ -490,7 +490,7 @@ function renderOrg(){
   $('olist').innerHTML=draft.map(d=>{const m=d.tipo==='recuerdo'?med(d):null;
     const sub=d.tipo!=='recuerdo'?TIPOS[d.tipo]:(d.titulo||(m?m.nota:'Sin foto todavía'));
     return `<details class="od" data-n="${d.dia}" ${open.includes(d.dia)?'open':''}>
-    <summary><span class="dn">${d.dia}</span>${m?`<img class="th" src="${esc(m.foto)}" alt="">`:'<span class="th"></span>'}<span class="st">${esc(sub)}<small>${esc(d.texto||'Sin texto')}</small></span><span class="ok ${done(d)?'y':''}">${done(d)?'Listo':'Falta'}</span></summary>
+    <summary><span class="dn">${d.dia}</span>${m?`<img class="th" src="${esc(m.th||m.foto)}" alt="">`:'<span class="th"></span>'}<span class="st">${esc(sub)}<small>${esc(d.texto||'Sin texto')}</small></span><span class="ok ${done(d)?'y':''}">${done(d)?'Listo':'Falta'}</span></summary>
     <div class="bd2">
       <label>Qué hay detrás de la puerta<select data-f="tipo">${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}" ${d.tipo===k?'selected':''}>${v}</option>`).join('')}</select></label>
       ${d.tipo==='recuerdo'?`<div class="lab">Foto o vídeo (el número indica en qué día está puesta)<div class="pick"><button type="button" data-m="" class="${d.media?'':'sel'}">Ninguna</button>${Object.values(MEDIA).map(x=>`<button type="button" data-m="${esc(x.id)}" class="${d.media===x.id?'sel':''}" aria-label="${esc(x.nota)}"><img src="${esc(x.foto)}" alt="" loading="lazy">${x.video?'<b></b>':''}${used[x.id]?`<i>${used[x.id]}</i>`:''}</button>`).join('')}</div></div>
@@ -548,6 +548,9 @@ function snow(){raf=0;cx.clearRect(0,0,W,H);if(mode==='org')return;cx.fillStyle=
 var kick=()=>{if(!rm&&!raf&&!document.hidden)raf=requestAnimationFrame(snow)};
 document.addEventListener('visibilitychange',kick);
 boot();kick();
+/* precarga discreta: las fotos de las puertas abiertas se descargan en segundo plano para que abran al instante */
+const pre=()=>{const ids=[];DAYS.filter(isOpen).slice(-4).forEach(n=>{const d=get(n);[d.media,...(d.extra||[]).map(x=>x.media)].forEach(id=>{const m=MEDIA[id];if(m)ids.push(m.foto)})});ids.forEach((u,i)=>setTimeout(()=>{const im=new Image();im.decoding='async';im.src=u},400*i))};
+(window.requestIdleCallback||(f=>setTimeout(f,1500)))(pre);
 }
 </script>
 </body>
