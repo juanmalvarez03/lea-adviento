@@ -103,6 +103,9 @@ h1{font:400 clamp(34px,6.400vw,52px)/1.05 "Young Serif",Georgia,serif;margin:4px
 .tearhint.go{opacity:0}
 .tix{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.spot{position:sticky;top:-26px;z-index:4;margin:0 auto 22px;max-width:440px;background:rgba(14,26,54,.92);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:8px 8px 6px;border-radius:16px;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.spot p{margin:2px 6px 6px;text-align:center;font:700 20px/1.1 Caveat,cursive;color:var(--gold)}
+.spot iframe{display:block;border:0;border-radius:12px}
 .ribbon{display:block;width:fit-content;margin:0 auto 14px;padding:8px 18px;border-radius:999px;background:linear-gradient(135deg,#d9505a,#9e2236);color:#fff;font:700 22px/1.1 Caveat,cursive;box-shadow:0 8px 20px rgba(0,0,0,.4);text-align:center}
 .door.gold .leaf{background:linear-gradient(135deg,#f2c14e,#e08a35);color:#2b1d08}
 .door.gold .leaf::before{border-color:rgba(43,29,8,.35)}
@@ -412,6 +415,8 @@ function show(n){
       html+=`<div class="polar extra" style="--rot:${i%2?-1.2:1.4}deg;--ar:${xm?(xm.w/xm.h).toFixed(4):1.333}"><span class="tape"></span>${xph}<div class="txt">${x.titulo?`<h3>${esc(x.titulo)}</h3>`:''}${x.texto?`<p class="memo">${esc(x.texto)}</p>`:(pv?'<p class="todo">Falta escribir el texto de esta foto.</p>':'')}${last?'<p class="sign">— Juanma</p>':''}</div></div>`});
   }
   if(d.aviso)html=`<span class="ribbon">${esc(d.aviso)}</span>`+html;
+  const sp=/^[A-Za-z0-9]{22}$/.test(d.spotify||'')?d.spotify:'';
+  if(sp)html=`<div class="spot"><p>Dale al play y pasa las fotos con música, mi amor ♪</p><iframe title="Canción de este día" src="https://open.spotify.com/embed/track/${sp}?utm_source=generator" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe></div>`+html;
   if(d.vale!==undefined&&d.tipo!=='vale')html+=`<div class="ticket" style="margin-top:26px"><span class="k">Tu regalo de cumpleaños</span><div class="v">Gutschein</div>${d.vale?`<p class="memo">Vale por ${esc(d.vale)}</p>`:(pv?'<p class="todo">Falta decir qué es el vale.</p>':'')}<small>${esc(d.valeNota||'Canjeable cuando tú quieras')} · firmado: Juanma</small></div>`;
   const list=DAYS.filter(isOpen),k=list.indexOf(n);
   $('card').innerHTML=html+`<div class="nav"><button data-a="prev" aria-label="Recuerdo anterior" ${k>0?'':'disabled'}>‹</button><button class="x" data-a="close">Cerrar</button><button data-a="next" aria-label="Recuerdo siguiente" ${k>-1&&k<list.length-1?'':'disabled'}>›</button></div>`;
@@ -445,7 +450,7 @@ $('card').addEventListener('pointermove',e=>{if(!cut)return;e.preventDefault();c
 const endCut=()=>{if(!cut)return;const pf=cut.en.querySelector('.perf');if(pf)pf.classList.remove('active');cut=null};
 $('card').addEventListener('pointerup',endCut);$('card').addEventListener('pointercancel',endCut);
 $('card').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.perf')){e.preventDefault();tearTicket(false)}});
-function closeVeil(){document.querySelectorAll('#card video').forEach(v=>v.pause());$('veil').classList.remove('on');document.body.style.overflow=''}
+function closeVeil(){document.querySelectorAll('#card .spot iframe').forEach(f=>f.src='about:blank');document.querySelectorAll('#card video').forEach(v=>v.pause());$('veil').classList.remove('on');document.body.style.overflow=''}
 function step(dir){const t=+$('card').dataset[dir];if(t){if(markSeen(t))render();show(t)}}
 
 $('grid').addEventListener('click',e=>{const b=e.target.closest('.door');if(b)openDoor(+b.dataset.n,b)});
@@ -495,7 +500,7 @@ $('ocopy').addEventListener('click',()=>{
 
 /* ---------- modos ---------- */
 const HASH={org:'#organizar',preview:'#juanma-preview',lea:''};
-const fromHash=()=>null; /* versión de Lea: sin vista previa ni organizador */
+const fromHash=()=>null; /* versión de Lea */
 function setMode(m){mode=m;try{history.replaceState(null,'',HASH[m]||location.pathname+location.search)}catch(e){try{location.hash=HASH[m]}catch(e2){}}boot()}
 
 let taps=0,tapT;
