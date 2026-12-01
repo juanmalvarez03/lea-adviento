@@ -500,7 +500,7 @@ $('ocopy').addEventListener('click',()=>{
 
 /* ---------- modos ---------- */
 const HASH={org:'#organizar',preview:'#juanma-preview',lea:''};
-const fromHash=()=>null; /* versión de Lea */
+const fromHash=()=>location.hash==='#jm-boj8gp10nu'?'preview':null; /* versión de Lea: solo Juanma conoce este enlace */
 function setMode(m){mode=m;try{history.replaceState(null,'',HASH[m]||location.pathname+location.search)}catch(e){try{location.hash=HASH[m]}catch(e2){}}boot()}
 
 let taps=0,tapT;
