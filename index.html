@@ -454,15 +454,20 @@ $('card').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.ta
 
 /* música: reproductor de Spotify que intenta arrancar solo al abrir la puerta */
 let spApi=null,spCtl=null,spWant=null;
-window.onSpotifyIframeApiReady=api=>{spApi=api;if(spWant)mountSpotify()};
-function loadSpApi(){if(document.getElementById('sp-api'))return;const sc=document.createElement('script');sc.id='sp-api';sc.src='https://open.spotify.com/embed/iframe-api/v1';sc.async=true;document.body.appendChild(sc)}
+window.onSpotifyIframeApiReady=api=>{spApi=api};
+setTimeout(loadSpApi,1500);
+function loadSpApi(){if(document.getElementById('sp-api'))return;const sc=document.createElement('script');sc.id='sp-api';sc.onerror=()=>{};sc.src='https://open.spotify.com/embed/iframe-api/v1';sc.async=true;document.body.appendChild(sc)}
 function stopSpotify(){spWant=null;if(spCtl){try{spCtl.pause();spCtl.destroy()}catch(e){}spCtl=null}}
+function plainSpotify(el,id){el.innerHTML=`<iframe title="Canción de este día" src="https://open.spotify.com/embed/track/${id}?utm_source=generator" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`}
 function mountSpotify(){
-  const el=document.getElementById('spEmbed');if(!el){return}
-  spWant=el.dataset.id;
-  if(!spApi){loadSpApi();return}
+  const el=document.getElementById('spEmbed');if(!el)return;
+  const id=el.dataset.id;spWant=id;
   if(spCtl){try{spCtl.destroy()}catch(e){}spCtl=null}
-  spApi.createController(el,{uri:'spotify:track:'+spWant,width:'100%',height:80},c=>{spCtl=c;c.addListener('ready',()=>{try{c.seek(0);c.play()}catch(e){}})});
+  if(!spApi){plainSpotify(el,id);loadSpApi();return}
+  let ok=false;
+  const fb=setTimeout(()=>{if(!ok&&spWant===id){const e2=document.getElementById('spEmbed');if(e2&&!e2.querySelector('iframe'))plainSpotify(e2,id)}},4000);
+  try{spApi.createController(el,{uri:'spotify:track:'+id,width:'100%',height:80},c=>{spCtl=c;c.addListener('ready',()=>{ok=true;clearTimeout(fb);try{c.seek(0);c.play()}catch(e){}})})}
+  catch(e){clearTimeout(fb);plainSpotify(el,id)}
 }
 function closeVeil(){stopSpotify();document.querySelectorAll('#card .spot iframe').forEach(f=>f.src='about:blank');document.querySelectorAll('#card video').forEach(v=>v.pause());$('veil').classList.remove('on');document.body.style.overflow=''}
 function step(dir){const t=+$('card').dataset[dir];if(t){if(markSeen(t))render();show(t)}}
