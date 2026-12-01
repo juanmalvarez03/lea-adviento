@@ -311,6 +311,7 @@ video.media{animation:none;background:#1a1a1a}
 
 <script src="recuerdos.js"></script>
 <script src="reto24.js"></script>
+<script src="hielo4.js"></script>
 <script>
 {
 const MEDIA=Object.fromEntries((window.MEDIA||[]).map(m=>[m.id,m]));
@@ -349,7 +350,7 @@ function render(){
   $('grid').innerHTML=ORDEN.map((n,i)=>{
     const d=get(n),m=med(d),ok=isOpen(n),op=opened(n);
     const cls=['door',n===24?'big':'',n===30?'gold':'',d.aviso?'anniv':'',ok?'':'locked',isToday(n)&&!op?'today':'',op?'open':''].join(' ');
-    const inner=m?`<img src="${esc(m.th||m.foto)}" alt="" loading="lazy">${m.video?'<span class="pl"></span>':''}`:use(d.tipo==='vale'||d.tipo==='entrada'?'iT':d.tipo==='carta'?'iL':'i1');
+    const inner=m?`<img src="${esc(m.th||m.foto)}" alt="" loading="lazy">${m.video?'<span class="pl"></span>':''}`:use(d.tipo==='vale'||d.tipo==='entrada'||d.tipo==='hielo'?'iT':d.tipo==='carta'?'iL':'i1');
     return `<button class="${cls}" data-n="${n}" aria-label="Puerta ${n}${ok?'':', se abre el '+n+' de diciembre'}">
       <span class="win">${ok?inner:''}<span class="bd">${n}</span></span>
       <span class="leaf p${i%3}" style="--c:${COL[i%6]}">${use('i'+(n===30||d.aviso?1:i%4),'ic')}<span class="n">${n}</span>${ok?'':`<span class="lk">${n===30?'tu cumple':n+' dic'}</span>`}</span>
@@ -357,7 +358,7 @@ function render(){
   const al=DAYS.filter(opened);
   $('prog').textContent=al.length?`Has abierto ${al.length} de ${DAYS.length} puertas.`:'';
   $('album').innerHTML=al.length?`<div class="pols">${al.map((n,i)=>{const d=get(n),m=med(d);
-      return `<button class="pol" data-n="${n}" style="--r:${[-2.500,1.800,-1.200,2.400,-1.800][i%5]}deg"><div class="ph">${m?`<img src="${esc((m.th||m.foto))}" alt="" loading="lazy">`:use(d.tipo==='vale'||d.tipo==='entrada'?'iT':d.tipo==='carta'?'iL':'i1')}</div><span>${n}. ${esc(d.titulo||(d.tipo==='vale'?'Vale':'Dezember'))}</span></button>`}).join('')}</div>`
+      return `<button class="pol" data-n="${n}" style="--r:${[-2.500,1.800,-1.200,2.400,-1.800][i%5]}deg"><div class="ph">${m?`<img src="${esc((m.th||m.foto))}" alt="" loading="lazy">`:use(d.tipo==='vale'||d.tipo==='entrada'||d.tipo==='hielo'?'iT':d.tipo==='carta'?'iL':'i1')}</div><span>${n}. ${esc(d.titulo||(d.tipo==='vale'?'Vale':'Dezember'))}</span></button>`}).join('')}</div>`
     :`<div class="empty">Todavía no has abierto ninguna puerta. El álbum empieza a llenarse el 1 de diciembre.</div>`;
   tick();
 }
@@ -397,7 +398,9 @@ function show(n){
   const texto=d.texto?`<p class="memo">${esc(d.texto)}</p>`:(pv?'<p class="todo">Falta escribir el texto de este día.</p>':'');
   const song=/^https:\/\//.test(d.cancion||'')?`<a class="song" href="${esc(d.cancion)}" target="_blank" rel="noopener">♪ Nuestra canción de este día</a>`:'';
   let html;
-  if(d.tipo==='reto'){
+  if(d.tipo==='hielo'){
+    html='<div id="hielo"></div>';
+  }else if(d.tipo==='reto'){
     html='<div id="reto"></div>';
   }else if(d.tipo==='entrada'){
     html=`<div class="entry"><div class="main">${use('i3','flake')}<span class="k">${dLabel(n)} · Eintrittskarte</span><div class="ev">${esc(d.evento)}</div><div class="pl">${esc(d.lugar)}</div><div class="row"><span><b>Fecha</b>${esc(d.fecha)}</span><span><b>Horario</b>${esc(d.horario)}</span><span><b>Dónde</b>${esc(d.donde)}</span></div>${d.texto?`<p class="q">${esc(d.texto)}</p>`:''}<div class="for">Für Lea &amp; Juanma · firmado: Dein Juanma</div></div><div class="perf" role="button" tabindex="0" aria-label="Cortar el ticket por la línea de puntos"><span class="glint"></span><span class="sc"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="b1"><circle cx="6.500" cy="5" r="2.600"/><path d="M8 7.200 16.500 21"/></g><g class="b2"><circle cx="17.500" cy="5" r="2.600"/><path d="M16 7.200 7.500 21"/></g></svg></span></div><div class="stub">${use('i1')}<span>Für zwei</span>${use('i3')}</div></div>${(d.entradas||[]).length?`<p class="tearhint" id="th">Desliza hacia abajo por la línea de puntos</p><div class="tix" id="tix" hidden>${pv?'<button class="btn ghost" data-a="retear" style="justify-self:center">↺ Volver a montar el ticket (solo lo ves tú)</button>':''}<h4>Sus entradas</h4><p>Enséñalas en el móvil en la entrada del parque.</p>${d.entradas.map((e,i)=>`<img src="${esc(e)}" alt="Entrada ${i+1} de Phantasialand" loading="lazy"><small>Entrada ${i+1} de ${d.entradas.length}</small>`).join('')}</div>`:''}`;
@@ -423,6 +426,7 @@ function show(n){
   $('card').dataset.prev=list[k-1]||'';$('card').dataset.next=list[k+1]||'';
   if(d.tipo==='entrada'&&mode==='lea'&&ls.get(tornKey(n),false))tearTicket(true);
   $('card').querySelectorAll('img.media').forEach(im=>{const ok=()=>im.classList.add('ok');if(im.complete&&im.naturalWidth)ok();else{im.addEventListener('load',ok);im.addEventListener('error',ok)}});
+  if(d.tipo==='hielo'&&window.Hielo4)Hielo4.mount($('hielo'),{pv:mode!=='lea',key:(mode==='lea'?'lea-hielo-':'lea-hielo-pv-')+n,dia:d});
   if(d.tipo==='reto'&&window.Reto24)Reto24.mount($('reto'),{pv:mode!=='lea',key:mode==='lea'?'lea-reto24':'lea-reto24-pv'});
   mountSpotify();
   const v=$('veil');v.classList.add('on');v.scrollTop=0;document.body.style.overflow='hidden';
@@ -477,13 +481,13 @@ $('album').addEventListener('click',e=>{const b=e.target.closest('.pol');if(b)sh
 $('veil').addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&a.dataset.a==='retear'){show(current);return}if(e.target===$('veil')||(a&&a.dataset.a==='close'))closeVeil();else if(a)step(a.dataset.a)});
 document.addEventListener('keydown',e=>{if(!$('veil').classList.contains('on'))return;if(e.key==='Escape')closeVeil();if(e.key==='ArrowLeft')step('prev');if(e.key==='ArrowRight')step('next')});
 let tx=null;
-$('veil').addEventListener('touchstart',e=>{tx=e.target.closest('video,#reto')?null:e.touches[0].clientX},{passive:true});
+$('veil').addEventListener('touchstart',e=>{tx=e.target.closest('video,#reto,#hielo')?null:e.touches[0].clientX},{passive:true});
 $('veil').addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>70)step(dx<0?'next':'prev');tx=null});
 $('env').addEventListener('click',()=>{$('intro').classList.add('opening');setTimeout(()=>$('intro').classList.add('gone'),rm?0:2600)});
 
 /* ---------- organizador (solo Juanma) ---------- */
-const TIPOS={recuerdo:'Recuerdo con foto o vídeo',vale:'Vale regalo',carta:'Carta',reto:'Carta con retos (Nochebuena)',entrada:'Entrada (Phantasialand)'};
-const done=d=>d.tipo==='entrada'||d.tipo==='reto'?true:d.tipo==='recuerdo'?!!(d.media&&d.texto.trim()):!!d.texto.trim();
+const TIPOS={recuerdo:'Recuerdo con foto o vídeo',vale:'Vale regalo',carta:'Carta',reto:'Carta con retos (Nochebuena)',hielo:'Romper el hielo (pista de Colonia)',entrada:'Entrada (Phantasialand)'};
+const done=d=>d.tipo==='entrada'||d.tipo==='reto'||d.tipo==='hielo'?true:d.tipo==='recuerdo'?!!(d.media&&d.texto.trim()):!!d.texto.trim();
 function renderOrg(){
   const open=[...document.querySelectorAll('.od[open]')].map(e=>+e.dataset.n);
   const used={};draft.forEach(d=>{if(d.media&&d.tipo==='recuerdo')used[d.media]=d.dia});
